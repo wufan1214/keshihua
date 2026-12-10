@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>影视剧口碑与市场分析可视化平台</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #070e1f;
+            color: #fff;
+            font-family: "Microsoft YaHei", sans-serif;
+            overflow: hidden;
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(12, 76, 153, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(0, 150, 136, 0.08) 0%, transparent 40%);
+        }
+        .header {
+            height: 70px;
+            background: linear-gradient(90deg, rgba(10,35,80,0.8), rgba(15,60,130,0.7));
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(64,158,255,0.25);
+            box-shadow: 0 0 18px rgba(40,120,220,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            position: relative;
+        }
+        .header .title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 4px;
+            color: #e6f4ff;
+            text-shadow: 0 0 10px rgba(64,158,255,0.6);
+        }
+        .header .datetime {
+            font-size: 14px;
+            color: #94b8e8;
+            text-align: right;
+            line-height: 1.6;
+        }
+        .header .datetime b { color: #cde0ff; font-weight: 600; }
+
+        /* KPI 指标条 */
+        .kpi-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            padding: 14px 18px 0;
+            height: 92px;
+        }
+        .kpi-card {
+            background: linear-gradient(135deg, rgba(14,26,52,0.8), rgba(20,45,90,0.55));
+            border: 1px solid rgba(64,158,255,0.22);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            padding: 0 26px;
+            gap: 16px;
+            box-shadow: 0 4px 18px rgba(0,60,130,0.15);
+        }
+        .kpi-icon {
+            width: 44px; height: 44px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+            background: rgba(64,158,255,0.12);
+            border: 1px solid rgba(64,158,255,0.25);
+        }
+        .kpi-info .kpi-label { font-size: 13px; color: #94b8e8; margin-bottom: 4px; }
+        .kpi-info .kpi-value {
+            font-size: 26px;
+            font-weight: 700;
+            font-family: "DIN Alternate", "Consolas", monospace;
+            color: #e6f4ff;
+            text-shadow: 0 0 8px rgba(64,158,255,0.4);
+        }
+        .kpi-info .kpi-value small { font-size: 13px; font-weight: 400; color: #94b8e8; margin-left: 3px; }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 18px;
+            padding: 14px 18px 18px;
+            height: calc(100vh - 70px - 92px);
+        }
+        .chart-card {
+            position: relative;
+            background: rgba(14, 26, 52, 0.65);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(64,158,255,0.2);
+            border-radius: 12px;
+            padding: 14px;
+            box-shadow: 0 4px 20px rgba(0, 60, 130, 0.15), inset 0 0 0 1px rgba(255,255,255,0.03);
+            transition: 0.3s ease;
+        }
+        .chart-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 14px;
+            width: 40px; height: 3px;
+            border-radius: 0 0 4px 4px;
+            background: linear-gradient(90deg, #29b6f6, transparent);
+        }
+        .chart-card:hover {
+            border-color: rgba(64,158,255,0.45);
+            box-shadow: 0 0 24px rgba(40,120,220,0.25);
+        }
+        .chart { width: 100%; height: 100%; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="datetime">
+            <div><b id="clock-date">--</b></div>
+            <div id="clock-time">--:--:--</div>
+        </div>
+        <div class="title">影视剧口碑与市场分析可视化平台</div>
+        <div class="datetime" style="visibility:hidden">占位</div>
+    </div>
+
+    <div class="kpi-bar">
+        <div class="kpi-card">
+            <div class="kpi-icon" style="color:#29b6f6">🎬</div>
+            <div class="kpi-info">
+                <div class="kpi-label">影片总数</div>
+                <div class="kpi-value" id="kpi-total">0</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon" style="color:#ffd166">⭐</div>
+            <div class="kpi-info">
+                <div class="kpi-label">平均评分</div>
+                <div class="kpi-value" id="kpi-avg">0<small>分</small></div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon" style="color:#5ce0a0">🏷️</div>
+            <div class="kpi-info">
+                <div class="kpi-label">影片类型数</div>
+                <div class="kpi-value" id="kpi-genre">0</div>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon" style="color:#ba68c8">🌏</div>
+            <div class="kpi-info">
+                <div class="kpi-label">国家/地区数</div>
+                <div class="kpi-value" id="kpi-country">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="chart-grid">
+        <div class="chart-card"><div id="year-chart" class="chart"></div></div>
+        <div class="chart-card"><div id="type-chart" class="chart"></div></div>
+        <div class="chart-card"><div id="director-chart" class="chart"></div></div>
+        <div class="chart-card"><div id="comment-chart" class="chart"></div></div>
+        <div class="chart-card"><div id="country-chart" class="chart"></div></div>
+        <div class="chart-card"><div id="score-range-chart" class="chart"></div></div>
+    </div>
+
+    <script>
+        window.onload = function() {
+            /* ---------- 实时时钟 ---------- */
+            function tick() {
+                const d = new Date();
+                const week = ['日','一','二','三','四','五','六'][d.getDay()];
+                document.getElementById('clock-date').textContent =
+                    `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 星期${week}`;
+                document.getElementById('clock-time').textContent =
+                    d.toTimeString().slice(0, 8);
+            }
+            tick();
+            setInterval(tick, 1000);
+
+            /* ---------- 图表初始化 ---------- */
+            const charts = {
+                year: echarts.init(document.getElementById('year-chart')),
+                type: echarts.init(document.getElementById('type-chart')),
+                director: echarts.init(document.getElementById('director-chart')),
+                comment: echarts.init(document.getElementById('comment-chart')),
+                country: echarts.init(document.getElementById('country-chart')),
+                scoreRange: echarts.init(document.getElementById('score-range-chart'))
+            };
+
+            /* ---------- 通用样式 ---------- */
+            const TIP = { backgroundColor:'rgba(12,22,40,0.85)', borderColor:'#409eff', textStyle:{color:'#fff'} };
+            const TITLE = (t) => ({ text: t, left:'center', textStyle:{color:'#cde0ff', fontSize:16, fontWeight:500} });
+            const AXIS = { axisLine:{lineStyle:{color:'rgba(64,158,255,0.3)'}}, axisLabel:{color:'#94b8e8'} };
+            const SPLIT = { splitLine:{lineStyle:{color:'rgba(64,158,255,0.1)'}} };
+
+            /* ---------- 请求封装：loading + 错误/空数据提示 ---------- */
+            function loadStat(chart, url, render) {
+                chart.showLoading({
+                    text: '数据加载中...',
+                    color: '#29b6f6',
+                    textColor: '#94b8e8',
+                    maskColor: 'rgba(7,14,31,0.4)'
+                });
+                fetch(url)
+                    .then(res => {
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        return res.json();
+                    })
+                    .then(result => {
+                        chart.hideLoading();
+                        if (!result.data || result.data.length === 0) {
+                            showEmpty(chart);
+                        } else {
+                            render(result.data);
+                        }
+                    })
+                    .catch(err => {
+                        chart.hideLoading();
+                        console.error(url, err);
+                        showEmpty(chart, '数据加载失败');
+                    });
+            }
+            function showEmpty(chart, msg) {
+                chart.setOption({
+                    title: {
+                        text: msg || '暂无数据',
+                        subtext: '请检查后端接口与数据库',
+                        left: 'center', top: 'middle',
+                        textStyle: { color: '#5a78a8', fontSize: 16 },
+                        subtextStyle: { color: '#3d5a85', fontSize: 12 }
+                    }
+                });
+            }
+
+            /* ---------- KPI 数字滚动 ---------- */
+            function countUp(el, target, decimals) {
+                const dur = 1000, start = performance.now();
+                function step(now) {
+                    const p = Math.min((now - start) / dur, 1);
+                    const eased = 1 - Math.pow(1 - p, 3);
+                    const val = target * eased;
+                    el.firstChild.nodeValue = decimals > 0
+                        ? val.toFixed(decimals)
+                        : Math.round(val).toLocaleString();
+                    if (p < 1) requestAnimationFrame(step);
+                }
+                requestAnimationFrame(step);
+            }
+
+            /* ---------- KPI 聚合接口（/api/overview/），失败时前端兜底计算 ---------- */
+            function setKPI(total, avg, genre, country) {
+                countUp(document.getElementById('kpi-total'), total, 0);
+                countUp(document.getElementById('kpi-avg'), avg, 1);
+                countUp(document.getElementById('kpi-genre'), genre, 0);
+                countUp(document.getElementById('kpi-country'), country, 0);
+            }
+            function loadKPI() {
+                fetch('/api/overview/')
+                    .then(res => {
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        return res.json();
+                    })
+                    .then(result => {
+                        const d = result.data;
+                        setKPI(d.total_movies, d.avg_score, d.genre_count, d.country_count);
+                    })
+                    .catch(() => {
+                        // 接口不可用时，用各统计接口在前端兜底计算
+                        Promise.all([
+                            fetch('/api/year_stat/').then(r => r.json()),
+                            fetch('/api/type_stat/').then(r => r.json()),
+                            fetch('/api/country_stat/').then(r => r.json())
+                        ]).then(([y, t, c]) => {
+                            const rows = t.data || [];
+                            const total = (y.data || []).reduce((s, i) => s + i.movie_count, 0);
+                            const [cnt, weighted] = rows.reduce(
+                                ([cc, w], i) => [cc + i.movie_count, w + i.movie_count * Number(i.avg_score)], [0, 0]);
+                            setKPI(total, cnt ? weighted / cnt : 0, rows.length, (c.data || []).length);
+                        }).catch(() => {});
+                    });
+            }
+            loadKPI();
+
+            /* ---------- 轮播高亮：定时高亮 + 弹 tooltip，鼠标悬停时暂停 ---------- */
+            function carousel(chart, len, interval) {
+                if (!len || len <= 0) return;
+                interval = interval || 2500;
+                let idx = 0, timer = null;
+                function step() {
+                    chart.dispatchAction({ type: 'downplay' });
+                    chart.dispatchAction({ type: 'highlight', dataIndex: idx });
+                    chart.dispatchAction({ type: 'showTip', seriesIndex: 0, dataIndex: idx });
+                    idx = (idx + 1) % len;
+                }
+                function start() {
+                    stop();
+                    timer = setInterval(step, interval);
+                }
+                function stop() {
+                    if (timer) { clearInterval(timer); timer = null; }
+                    chart.dispatchAction({ type: 'downplay' });
+                    chart.dispatchAction({ type: 'hideTip' });
+                }
+                chart.on('mouseover', stop);
+                chart.on('mouseout', start);
+                start();
+            }
+
+            /* ---------- 1.年度趋势 ---------- */
+            loadStat(charts.year, '/api/year_stat/', data => {
+                charts.year.setOption({
+                    title: TITLE('年度影片数量趋势'),
+                    tooltip: Object.assign({ trigger:'axis' }, TIP),
+                    grid: { left: 40, right: 20, top: 45, bottom:35 },
+                    animationDuration: 1500,
+                    xAxis: Object.assign({ type:'category', data: data.map(i=>i.release_year) }, AXIS),
+                    yAxis: Object.assign({ type:'value' }, AXIS, SPLIT),
+                    series: [{
+                        type:'line', smooth:true, symbol:'circle', symbolSize:5,
+                        data: data.map(i=>i.movie_count),
+                        lineStyle:{color:'#29b6f6', width:2.5},
+                        areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[
+                            {offset:0,color:'rgba(41,182,246,0.35)'},
+                            {offset:1,color:'rgba(41,182,246,0.02)'}
+                        ])},
+                        itemStyle:{color:'#29b6f6'}
+                    }]
+                });
+                carousel(charts.year, data.length, 3000);
+            });
+
+            /* ---------- 2.类型环形饼图 ---------- */
+            loadStat(charts.type, '/api/type_stat/', data => {
+                const top10 = data.slice(0,10);
+                charts.type.setOption({
+                    title: TITLE('影片类型分布TOP10'),
+                    tooltip: Object.assign({ trigger:'item' }, TIP),
+                    legend: { bottom:5, textStyle:{color:'#94b8e8'}, itemWidth:10, type:'scroll' },
+                    animationDuration: 900,
+                    animationDelay: idx => idx * 100,
+                    series: [{
+                        type:'pie', radius:['42%','72%'], center:['50%','45%'],
+                        data: top10.map(i=>({name:i.genre, value:i.movie_count})),
+                        label:{color:'#d0e3ff', formatter:'{b}: {c}'},
+                        itemStyle:{
+                            borderRadius:4,
+                            color: function(params){
+                                const colorList = ['#29b6f6','#5ce0a0','#ffd166','#ff7b72','#81c784','#ba68c8','#ff9e64','#4fc3f7','#7986cb','#f06292'];
+                                return colorList[params.dataIndex % colorList.length];
+                            }
+                        },
+                        emphasis:{ itemStyle:{shadowBlur:12, shadowColor:'rgba(64,158,255,0.6)'} }
+                    }]
+                });
+                carousel(charts.type, top10.length, 2500);
+            });
+
+            /* ---------- 3.导演TOP横向柱状 ---------- */
+            loadStat(charts.director, '/api/director_stat/', data => {
+                const d = data.slice(0,10).reverse();
+                charts.director.setOption({
+                    title: TITLE('导演作品数量TOP10'),
+                    tooltip: Object.assign({ trigger:'axis' }, TIP),
+                    grid: { left:75, right:25, top:45, bottom:20 },
+                    animationDuration: 800,
+                    animationDelay: idx => idx * 80,
+                    animationDelayUpdate: idx => idx * 20,
+                    xAxis: Object.assign({ type:'value' }, AXIS, SPLIT),
+                    yAxis: Object.assign({ type:'category', data: d.map(i=>i.director) }, AXIS),
+                    series: [{
+                        type:'bar', barWidth:'55%',
+                        data: d.map(i=>i.movie_count),
+                        itemStyle:{
+                            color: new echarts.graphic.LinearGradient(1,0,0,0,[
+                                {offset:0,color:'#2ecc71'},
+                                {offset:1,color:'#00bfa5'}
+                            ]),
+                            borderRadius:[0,6,6,0]
+                        },
+                        emphasis:{itemStyle:{shadowBlur:10, shadowColor:'rgba(46,204,113,0.5)'}}
+                    }]
+                });
+                carousel(charts.director, d.length, 2500);
+            });
+
+            /* ---------- 4.散点图（已修复数据不足时的死循环） ---------- */
+            loadStat(charts.comment, '/api/comment_score/', allData => {
+                const sampleSize = 500;
+                let sampleData;
+                if (allData.length <= sampleSize) {
+                    sampleData = allData;   // 数据不多时全量展示
+                } else {
+                    const indices = new Set();
+                    while (indices.size < sampleSize) indices.add(Math.floor(Math.random() * allData.length));
+                    sampleData = [...indices].map(i => allData[i]);
+                }
+                charts.comment.setOption({
+                    title: TITLE('评分与评论数分布'),
+                    tooltip: Object.assign({ trigger:'item',
+                        formatter:p=>`影片：${p.data[2]}<br/>评分：${p.data[0]}<br/>评论数：${p.data[1]}` }, TIP),
+                    grid: { left:55, right:20, top:45, bottom:35 },
+                    xAxis: Object.assign({ name:'评分', nameTextStyle:{color:'#94b8e8'}, min:2, max:10, type:'value' }, AXIS, SPLIT),
+                    yAxis: Object.assign({ name:'评论数', nameTextStyle:{color:'#94b8e8'}, type:'value' }, AXIS, SPLIT),
+                    series: [{
+                        type:'scatter', symbolSize:8,
+                        data: sampleData.map(i=>[i.score, i.comment_total, i.movie_name]),
+                        itemStyle:{color:'#ffb74d', opacity:0.75},
+                        emphasis:{itemStyle:{opacity:1, shadowBlur:10, shadowColor:'#ffb74d'}}
+                    }]
+                });
+            });
+
+            /* ---------- 5.制片国家 ---------- */
+            loadStat(charts.country, '/api/country_stat/', data => {
+                const d = data.slice(0,8).reverse();
+                charts.country.setOption({
+                    title: TITLE('制片国家/地区分布TOP8'),
+                    tooltip: Object.assign({ trigger:'axis' }, TIP),
+                    grid: { left:75, right:25, top:45, bottom:20 },
+                    animationDuration: 800,
+                    animationDelay: idx => idx * 80,
+                    animationDelayUpdate: idx => idx * 20,
+                    xAxis: Object.assign({ type:'value' }, AXIS, SPLIT),
+                    yAxis: Object.assign({ type:'category', data: d.map(i=>i.country) }, AXIS),
+                    series: [{
+                        type:'bar', barWidth:'55%',
+                        data: d.map(i=>i.movie_count),
+                        itemStyle:{
+                            color: new echarts.graphic.LinearGradient(1,0,0,0,[
+                                {offset:0,color:'#78909c'},
+                                {offset:1,color:'#b0bec5'}
+                            ]),
+                            borderRadius:[0,6,6,0]
+                        },
+                        emphasis:{itemStyle:{shadowBlur:8, shadowColor:'rgba(176,190,197,0.4)'}}
+                    }]
+                });
+                carousel(charts.country, d.length, 2500);
+            });
+
+            /* ---------- 6.评分区间 ---------- */
+            loadStat(charts.scoreRange, '/api/score_range_stat/', data => {
+                charts.scoreRange.setOption({
+                    title: TITLE('影片评分区间分布'),
+                    tooltip: Object.assign({ trigger:'axis' }, TIP),
+                    grid: { left:45, right:20, top:45, bottom:35 },
+                    animationDuration: 800,
+                    animationDelay: idx => idx * 80,
+                    animationDelayUpdate: idx => idx * 20,
+                    xAxis: Object.assign({ type:'category', data: data.map(i=>i.score_range) }, AXIS),
+                    yAxis: Object.assign({ type:'value' }, AXIS, SPLIT),
+                    series: [{
+                        type:'bar', barWidth:'52%',
+                        data: data.map(i=>i.movie_count),
+                        itemStyle:{
+                            color: new echarts.graphic.LinearGradient(0,0,0,1,[
+                                {offset:0,color:'#42a5f5'},
+                                {offset:1,color:'#26a69a'}
+                            ]),
+                            borderRadius:[6,6,0,0]
+                        },
+                        emphasis:{itemStyle:{shadowBlur:10, shadowColor:'rgba(66,165,245,0.5)'}}
+                    }]
+                });
+                carousel(charts.scoreRange, data.length, 2500);
+            });
+
+            /* ---------- 自适应缩放（防抖） ---------- */
+            let resizeTimer;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(() => {
+                    Object.values(charts).forEach(c => c.resize());
+                }, 150);
+            });
+        }
+    </script>
+</body>
+</html>

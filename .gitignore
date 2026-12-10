@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+
+# WorkBuddy 工作区数据
+.workbuddy/
+output/
+
+# 本地环境
+.env
+*.log
